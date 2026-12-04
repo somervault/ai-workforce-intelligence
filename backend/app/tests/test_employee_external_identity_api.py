@@ -1,5 +1,7 @@
 import unittest
 import uuid
+from datetime import UTC, datetime
+from unittest.mock import patch
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -44,7 +46,12 @@ class FakeGitHubService:
     def get_repositories(self, **kwargs):
         return [GitHubRepositoryDTO(id=1, owner_login="org", name="repo", full_name="org/repo", private=True, archived=False)]
     def get_commits(self, *args, **kwargs): return [GitHubCommitDTO(sha="a", author_id=42)]
-    def get_pull_requests(self, *args, **kwargs): return [GitHubPullRequestDTO(number=1, title="private", state="open", draft=False, author_id=999)]
+    def get_pull_requests(self, *args, **kwargs):
+        now = datetime.now(UTC).isoformat()
+        return [GitHubPullRequestDTO(
+            number=1, title="private", state="open", draft=False, author_id=999,
+            created_at=now, updated_at=now,
+        )]
     def get_pull_request_reviews(self, *args, **kwargs): return []
 
 
@@ -77,6 +84,21 @@ class TestEmployeeExternalIdentityAPI(unittest.TestCase):
         assert github.external_login == "non-authoritative-login"
         assert len(service.get_employee_mappings(self.employee.id)) == 1
         assert service.get_mapping(github.id).external_id == "42"
+
+    def test_mapping_can_be_created_without_provider_credentials(self) -> None:
+        with patch("app.services.employee_external_identity_service.settings.jira_base_url", ""), \
+             patch("app.services.employee_external_identity_service.settings.jira_email", ""), \
+             patch("app.services.employee_external_identity_service.settings.jira_api_token", ""):
+            service = EmployeeExternalIdentityService(self.db)
+            mapping = service.create_mapping(
+                self.employee.id,
+                EmployeeExternalIdentityCreate(provider="jira", external_id="jira-offline-1"),
+            )
+        assert mapping.status == "inactive"
+        assert mapping.verified_at is None
+        verified = self.service().verify_mapping(mapping.id)
+        assert verified.status == "active"
+        assert verified.verified_at is not None
 
     def test_duplicate_active_identity_and_employee_provider_conflicts(self) -> None:
         service = self.service()

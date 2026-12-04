@@ -61,11 +61,16 @@ class FakeGitHubService:
 
     def get_pull_requests(self, *args: object, **kwargs: int):
         self.calls.append(("pull_requests", kwargs))
-        return [GitHubPullRequestDTO(number=1, title="PR", state="open", draft=False)]
+        return [GitHubPullRequestDTO(
+            number=1, title="PR", state="open", draft=False,
+            created_at=NOW.isoformat(), updated_at=NOW.isoformat(),
+        )]
 
     def get_pull_request_reviews(self, *args: object, **kwargs: int):
         self.calls.append(("reviews", kwargs))
-        return [GitHubPullRequestReviewDTO(id=1, state="APPROVED")]
+        return [GitHubPullRequestReviewDTO(
+            id=1, state="APPROVED", submitted_at=NOW.isoformat(),
+        )]
 
 
 class TestWorkforceActivityService(unittest.TestCase):
@@ -160,6 +165,29 @@ class TestWorkforceActivityService(unittest.TestCase):
         employee = next(item for item in result.employees if item.employee.id == self.employee.id)
         assert employee.activity_score == employee.component_scores.internal_task_activity_score
         assert "not attributed" in external.factors[0]
+
+    def test_unavailable_integrations_are_reported_without_failing_analysis(self) -> None:
+        result = self.analyze()
+        assert result.unattributed_external_activity.unavailable_sources == ["jira", "github"]
+        assert result.unattributed_external_activity.jira_issue_count == 0
+        assert result.unattributed_external_activity.github_commit_count == 0
+        assert "not measures of employee productivity or performance" in result.interpretation_note
+
+    def test_integration_failures_are_logged_and_analysis_continues(self) -> None:
+        class UnavailableJiraService:
+            def search_issues(self, *args: object, **kwargs: object) -> list[object]:
+                raise RuntimeError("Jira is offline")
+
+        class UnavailableGitHubService:
+            def get_repositories(self, **kwargs: int) -> list[object]:
+                raise RuntimeError("GitHub is offline")
+
+        with self.assertLogs("app.ai.workforce_activity_service", level="ERROR") as logs:
+            result = self.analyze(UnavailableJiraService(), UnavailableGitHubService())
+
+        assert result.employees
+        assert result.unattributed_external_activity.unavailable_sources == ["jira", "github"]
+        assert len(logs.output) == 2
 
     def test_privacy_data_minimization(self) -> None:
         self.add_task("todo", "high")

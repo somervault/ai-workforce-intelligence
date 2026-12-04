@@ -22,6 +22,9 @@ class JiraService:
             timeout_seconds=settings.jira_request_timeout_seconds,
         )
 
+    def close(self) -> None:
+        self.client.close()
+
     def get_projects(self) -> list[JiraProjectDTO]:
         return [self._project_from_raw(project) for project in self.client.get_projects()]
 

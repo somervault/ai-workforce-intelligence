@@ -1,9 +1,11 @@
+import logging
 import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config.settings import settings
 from app.integrations.github_client import GitHubHttpError
 from app.integrations.github_service import GitHubService
 from app.integrations.jira_client import JiraHttpError
@@ -12,6 +14,8 @@ from app.models.employee import Employee
 from app.models.employee_external_identity import EmployeeExternalIdentity
 from app.repositories.employee_external_identity_repository import EmployeeExternalIdentityRepository
 from app.schemas.employee_external_identity import EmployeeExternalIdentityCreate
+
+logger = logging.getLogger(__name__)
 
 
 class EmployeeExternalIdentityConflictError(Exception):
@@ -35,13 +39,19 @@ class EmployeeExternalIdentityService:
             raise EmployeeExternalIdentityConflictError("External identity is already mapped to an employee")
         if self.repository.get_active_by_employee_provider(employee_id, data.provider):
             raise EmployeeExternalIdentityConflictError("Employee already has an active identity for this provider")
-        try:
-            external_login, status = self._verify_external_identity(data.provider, data.external_id)
-        except Exception as error:
-            raise EmployeeExternalIdentityVerificationError("External identity verification failed") from error
+        verified = self._provider_is_configured(data.provider)
+        if verified:
+            try:
+                external_login, status = self._verify_external_identity(data.provider, data.external_id)
+            except Exception as error:
+                logger.exception("External identity verification failed for %s", data.provider)
+                raise EmployeeExternalIdentityVerificationError("External identity verification failed") from error
+        else:
+            external_login, status = None, "inactive"
         identity = EmployeeExternalIdentity(
             employee_id=employee_id, provider=data.provider, external_id=data.external_id,
-            external_login=external_login, status=status, verified_at=datetime.now(UTC),
+            external_login=external_login, status=status,
+            verified_at=datetime.now(UTC) if verified else None,
         )
         try:
             return self.repository.create(identity)
@@ -65,6 +75,10 @@ class EmployeeExternalIdentityService:
         except (JiraHttpError, GitHubHttpError) as error:
             if error.status_code == 404:
                 return self.repository.update(identity, status="deleted")
+            logger.exception("External identity verification failed for %s", identity.provider)
+            raise EmployeeExternalIdentityVerificationError("External identity verification failed") from error
+        except Exception as error:
+            logger.exception("External identity verification failed for %s", identity.provider)
             raise EmployeeExternalIdentityVerificationError("External identity verification failed") from error
         return self.repository.update(
             identity, external_login=external_login, status=status, verified_at=datetime.now(UTC)
@@ -93,6 +107,21 @@ class EmployeeExternalIdentityService:
         except Exception as error:
             raise EmployeeExternalIdentityVerificationError("External identity verification failed") from error
         raise EmployeeExternalIdentityVerificationError("Unsupported external identity provider")
+
+    def _provider_is_configured(self, provider: str) -> bool:
+        if provider == "jira":
+            return self.jira_service is not None or all(value.strip() for value in (
+                settings.jira_base_url,
+                settings.jira_email,
+                settings.jira_api_token,
+            ))
+        if provider == "github":
+            return self.github_service is not None or all(value.strip() for value in (
+                settings.github_api_base_url,
+                settings.github_token,
+                settings.github_org,
+            ))
+        return False
 
     def _ensure_employee_exists(self, employee_id: uuid.UUID) -> None:
         if self.db.get(Employee, employee_id) is None:

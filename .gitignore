@@ -2,12 +2,25 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
 
 # Virtual Environment
-backend/venv/
+venv/
+.venv/
+env/
 
 # Environment Variables
-backend/.env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
 
 # IDE
 .vscode/
@@ -15,5 +28,3 @@ backend/.env
 
 # OS
 .DS_Store
-
-.env

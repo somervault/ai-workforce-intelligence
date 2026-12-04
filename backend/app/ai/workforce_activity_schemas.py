@@ -70,6 +70,7 @@ class EmployeeWorkforceAnalysisDTO(BaseModel):
     component_scores: WorkforceComponentScoresDTO
     raw_counts: WorkforceRawCountsDTO
     factors: list[str]
+    recommendations: list[str] = Field(default_factory=list)
     scoring_version: str = SCORING_VERSION
 
 
@@ -90,4 +91,8 @@ class WorkforceAnalysisResultDTO(BaseModel):
     configuration: WorkforceAnalysisConfiguration
     employees: list[EmployeeWorkforceAnalysisDTO]
     unattributed_external_activity: UnattributedExternalActivityDTO
+    interpretation_note: str = (
+        "Activity scores represent recorded task and external-system activity. "
+        "They are not measures of employee productivity or performance."
+    )
     scoring_version: str = SCORING_VERSION

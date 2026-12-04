@@ -24,6 +24,9 @@ class GitHubService:
             timeout_seconds=settings.github_request_timeout_seconds,
         )
 
+    def close(self) -> None:
+        self.client.close()
+
     def get_authenticated_user(self) -> GitHubUserDTO:
         return self._user_from_raw(self.client.get_authenticated_user())
 

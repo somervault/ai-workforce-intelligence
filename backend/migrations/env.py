@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+from sqlalchemy.engine import URL
 
 from app.config.settings import settings
 from app.database.base import Base
@@ -16,15 +17,17 @@ from app.models.task import Task
 
 config = context.config
 
+database_url = URL.create(
+    drivername="postgresql+psycopg2",
+    username=settings.database_user,
+    password=settings.database_password,
+    host=settings.database_host,
+    port=settings.database_port,
+    database=settings.database_name,
+)
 config.set_main_option(
     "sqlalchemy.url",
-    (
-        f"postgresql://{settings.database_user}:"
-        f"{settings.database_password}@"
-        f"{settings.database_host}:"
-        f"{settings.database_port}/"
-        f"{settings.database_name}"
-    ),
+    database_url.render_as_string(hide_password=False).replace("%", "%%"),
 )
 
 if config.config_file_name is not None:
