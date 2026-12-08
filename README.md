@@ -278,3 +278,7 @@ The backend MVP work completed in this repository includes:
 - Added workforce API and seed tests, plus development test dependencies and a complete environment template.
 
 No database schema changes were needed. Static Python compilation, Git whitespace checks, the README example JSON, and the environment-template completeness check passed. The pytest suite was not run: the available environment had Python 3.15, and dependency installation was blocked while building native packages. PostgreSQL connectivity and Alembic migrations also remain unverified because PostgreSQL tools and a configured database were unavailable.
+
+## License
+
+This project's original code and documentation are licensed under the [MIT License](LICENSE). Third-party dependencies retain their own licenses and notices; consult the package distributions for their terms.
