@@ -1,10 +1,17 @@
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
+
+if TYPE_CHECKING:
+    from app.models.department import Department
+    from app.models.employee_external_identity import EmployeeExternalIdentity
+    from app.models.employee_project import EmployeeProject
+    from app.models.task import Task
 
 
 class Employee(Base):

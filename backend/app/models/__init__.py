@@ -5,4 +5,11 @@ from app.models.employee_project import EmployeeProject
 from app.models.project import Project
 from app.models.task import Task
 
-__all__ = ["Department", "Employee", "EmployeeExternalIdentity", "EmployeeProject", "Project", "Task"]
+__all__ = [
+    "Department",
+    "Employee",
+    "EmployeeExternalIdentity",
+    "EmployeeProject",
+    "Project",
+    "Task",
+]

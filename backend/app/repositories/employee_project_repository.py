@@ -10,9 +10,7 @@ class EmployeeProjectRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def assign(
-        self, employee_id: uuid.UUID, project_id: uuid.UUID, role: str
-    ) -> EmployeeProject:
+    def assign(self, employee_id: uuid.UUID, project_id: uuid.UUID, role: str) -> EmployeeProject:
         assignment = EmployeeProject(
             employee_id=employee_id,
             project_id=project_id,

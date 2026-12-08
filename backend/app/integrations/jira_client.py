@@ -118,9 +118,7 @@ class JiraClient:
             if next_page_token is not None:
                 payload["nextPageToken"] = next_page_token
 
-            response = self._request_json(
-                "POST", "rest/api/3/search/jql", json=payload
-            )
+            response = self._request_json("POST", "rest/api/3/search/jql", json=payload)
             issues.extend(self._list_value(response, "issues")[: max_results - len(issues)])
             pages_fetched += 1
             next_page_token = response.get("nextPageToken")
@@ -196,9 +194,7 @@ class JiraClient:
     @staticmethod
     def _list_value(payload: dict[str, Any], field_name: str) -> list[dict[str, Any]]:
         value = payload.get(field_name)
-        if not isinstance(value, list) or not all(
-            isinstance(item, dict) for item in value
-        ):
+        if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
             raise JiraMalformedResponseError(
                 f"Jira response field '{field_name}' must be a list of objects"
             )

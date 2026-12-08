@@ -1,6 +1,6 @@
 import logging
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from app.ai.workforce_activity_repository import (
     EmployeeWorkloadInput,
@@ -61,8 +61,12 @@ class WorkforceActivityService:
             )
             raw["jira_activity_events"] = jira_events.get(workload_input.employee.id, 0)
             raw["github_activity_events"] = github_events.get(workload_input.employee.id, 0)
-            scores["jira_activity_score"] = external_activity_score(raw["jira_activity_events"], self.configuration.jira_activity_weight)
-            scores["github_activity_score"] = external_activity_score(raw["github_activity_events"], self.configuration.github_activity_weight)
+            scores["jira_activity_score"] = external_activity_score(
+                raw["jira_activity_events"], self.configuration.jira_activity_weight
+            )
+            scores["github_activity_score"] = external_activity_score(
+                raw["github_activity_events"], self.configuration.github_activity_weight
+            )
             score = workload_score(scores)
             classification = classify_workload(score, self.configuration)
             factors = self._factors(raw, score)
@@ -76,7 +80,15 @@ class WorkforceActivityService:
                         designation=workload_input.employee.designation,
                     ),
                     workload_score=score,
-                    activity_score=round(min(100.0, scores["internal_task_activity_score"] + scores["jira_activity_score"] + scores["github_activity_score"]), 2),
+                    activity_score=round(
+                        min(
+                            100.0,
+                            scores["internal_task_activity_score"]
+                            + scores["jira_activity_score"]
+                            + scores["github_activity_score"],
+                        ),
+                        2,
+                    ),
                     classification=classification,
                     component_scores=WorkforceComponentScoresDTO(**scores),
                     raw_counts=WorkforceRawCountsDTO(**raw),
@@ -104,9 +116,19 @@ class WorkforceActivityService:
         attributed_jira: dict[uuid.UUID, int] = {}
         attributed_github: dict[uuid.UUID, int] = {}
         unavailable: list[str] = []
-        factors = ["Unmapped external activity remains aggregate-only and is not attributed to employees."]
-        jira_mapping = {account_id: item.employee.id for item in workload_inputs for account_id in item.jira_account_ids}
-        github_mapping = {user_id: item.employee.id for item in workload_inputs for user_id in item.github_user_ids}
+        factors = [
+            "Unmapped external activity remains aggregate-only and is not attributed to employees."
+        ]
+        jira_mapping = {
+            account_id: item.employee.id
+            for item in workload_inputs
+            for account_id in item.jira_account_ids
+        }
+        github_mapping = {
+            user_id: item.employee.id
+            for item in workload_inputs
+            for user_id in item.github_user_ids
+        }
         if self.jira_service is None:
             unavailable.append("jira")
         else:
@@ -136,18 +158,29 @@ class WorkforceActivityService:
                 review_requests = 0
                 for repository in repositories:
                     commits = self.github_service.get_commits(
-                        repository.owner_login, repository.name, since=window_start,
-                        max_results=self.configuration.external_max_results, max_pages=1
+                        repository.owner_login,
+                        repository.name,
+                        since=window_start,
+                        max_results=self.configuration.external_max_results,
+                        max_pages=1,
                     )
                     for commit in commits:
-                        employee_id = github_mapping.get(str(commit.author_id)) if commit.author_id is not None else None
+                        employee_id = (
+                            github_mapping.get(str(commit.author_id))
+                            if commit.author_id is not None
+                            else None
+                        )
                         if employee_id is None:
                             github_commits += 1
                         else:
-                            attributed_github[employee_id] = attributed_github.get(employee_id, 0) + 1
+                            attributed_github[employee_id] = (
+                                attributed_github.get(employee_id, 0) + 1
+                            )
                     pull_requests = self.github_service.get_pull_requests(
-                        repository.owner_login, repository.name,
-                        max_results=self.configuration.external_max_results, max_pages=1
+                        repository.owner_login,
+                        repository.name,
+                        max_results=self.configuration.external_max_results,
+                        max_pages=1,
                     )
                     recent_pull_requests = [
                         pull_request
@@ -158,27 +191,42 @@ class WorkforceActivityService:
                         )
                     ]
                     for pull_request in recent_pull_requests:
-                        employee_id = github_mapping.get(str(pull_request.author_id)) if pull_request.author_id is not None else None
+                        employee_id = (
+                            github_mapping.get(str(pull_request.author_id))
+                            if pull_request.author_id is not None
+                            else None
+                        )
                         if employee_id is None:
                             github_prs += 1
                         else:
-                            attributed_github[employee_id] = attributed_github.get(employee_id, 0) + 1
+                            attributed_github[employee_id] = (
+                                attributed_github.get(employee_id, 0) + 1
+                            )
                     for pull_request in recent_pull_requests:
                         if review_requests >= self.configuration.external_max_results:
                             break
                         reviews = self.github_service.get_pull_request_reviews(
-                            repository.owner_login, repository.name, pull_request.number,
-                            max_results=self.configuration.external_max_results, max_pages=1
+                            repository.owner_login,
+                            repository.name,
+                            pull_request.number,
+                            max_results=self.configuration.external_max_results,
+                            max_pages=1,
                         )
                         review_requests += 1
                         for review in reviews:
                             if not self._is_recent(review.submitted_at, window_start):
                                 continue
-                            employee_id = github_mapping.get(str(review.reviewer_id)) if review.reviewer_id is not None else None
+                            employee_id = (
+                                github_mapping.get(str(review.reviewer_id))
+                                if review.reviewer_id is not None
+                                else None
+                            )
                             if employee_id is None:
                                 github_reviews += 1
                             else:
-                                attributed_github[employee_id] = attributed_github.get(employee_id, 0) + 1
+                                attributed_github[employee_id] = (
+                                    attributed_github.get(employee_id, 0) + 1
+                                )
             except Exception:
                 logger.exception("GitHub workforce activity retrieval failed")
                 unavailable.append("github")
@@ -190,11 +238,16 @@ class WorkforceActivityService:
         )
         external = UnattributedExternalActivityDTO(
             jira_issue_count=jira_issues,
-            jira_activity_score=external_activity_score(jira_issues, self.configuration.jira_activity_weight),
+            jira_activity_score=external_activity_score(
+                jira_issues, self.configuration.jira_activity_weight
+            ),
             github_commit_count=github_commits,
             github_pull_request_count=github_prs,
             github_review_count=github_reviews,
-            github_activity_score=external_activity_score(github_commits + github_prs + github_reviews, self.configuration.github_activity_weight),
+            github_activity_score=external_activity_score(
+                github_commits + github_prs + github_reviews,
+                self.configuration.github_activity_weight,
+            ),
             unavailable_sources=unavailable,
             factors=factors,
         )
@@ -215,17 +268,27 @@ class WorkforceActivityService:
 
     @staticmethod
     def _factors(raw: dict[str, int], score: float) -> list[str]:
-        factors = [f"Workload score is {score} from priority-weighted task, due-date, project, and completion inputs."]
+        factors = [
+            f"Workload score is {score} from priority-weighted task, due-date, project, and completion inputs."
+        ]
         if raw["overdue_tasks"]:
-            factors.append(f"{raw['overdue_tasks']} overdue open task(s) increase due-date pressure.")
+            factors.append(
+                f"{raw['overdue_tasks']} overdue open task(s) increase due-date pressure."
+            )
         if raw["due_soon_tasks"]:
             factors.append(f"{raw['due_soon_tasks']} open task(s) are due soon.")
         if raw["completed_tasks_in_window"]:
-            factors.append(f"{raw['completed_tasks_in_window']} recently completed task(s) reduce workload.")
+            factors.append(
+                f"{raw['completed_tasks_in_window']} recently completed task(s) reduce workload."
+            )
         if raw["jira_activity_events"]:
-            factors.append(f"{raw['jira_activity_events']} Jira event(s) were attributed through an active exact account-ID mapping.")
+            factors.append(
+                f"{raw['jira_activity_events']} Jira event(s) were attributed through an active exact account-ID mapping."
+            )
         if raw["github_activity_events"]:
-            factors.append(f"{raw['github_activity_events']} GitHub event(s) were attributed through an active exact user-ID mapping.")
+            factors.append(
+                f"{raw['github_activity_events']} GitHub event(s) were attributed through an active exact user-ID mapping."
+            )
         return factors
 
     @staticmethod
@@ -236,11 +299,15 @@ class WorkforceActivityService:
         if raw["overdue_tasks"] >= 2:
             recommendations.append("Review deadlines for the employee's overdue tasks.")
         if classification == "underloaded":
-            recommendations.append("Consider assigning suitable open tasks based on skills and project needs.")
+            recommendations.append(
+                "Consider assigning suitable open tasks based on skills and project needs."
+            )
         if raw["active_project_assignments"] >= 3:
             recommendations.append("Review the employee's active project assignments.")
         if not recommendations and classification == "balanced":
-            recommendations.append("The current workload is within the configured balanced range; monitor upcoming deadlines.")
+            recommendations.append(
+                "The current workload is within the configured balanced range; monitor upcoming deadlines."
+            )
         return recommendations
 
     @staticmethod

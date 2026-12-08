@@ -48,7 +48,9 @@ def calculate_workload_components(
         1
         for task in open_tasks
         if getattr(task, "due_date", None) is not None
-        and today <= getattr(task, "due_date") <= date.fromordinal(today.toordinal() + config.due_soon_days)
+        and today
+        <= getattr(task, "due_date")
+        <= date.fromordinal(today.toordinal() + config.due_soon_days)
     )
     internal_events = sum(
         int(is_in_window(getattr(task, "created_at", None)))
@@ -67,15 +69,33 @@ def calculate_workload_components(
     scores = {
         "open_task_score": capped_score(priority_total, 12, config.open_task_weight),
         "due_date_pressure_score": capped_score(overdue * 2 + due_soon, 6, config.due_date_weight),
-        "active_project_load_score": capped_score(active_project_assignments, 3, config.active_project_weight),
-        "completion_relief_score": capped_score(len(completed_tasks), 3, config.completion_relief_weight),
-        "internal_task_activity_score": capped_score(internal_events, 5, config.internal_activity_weight),
+        "active_project_load_score": capped_score(
+            active_project_assignments, 3, config.active_project_weight
+        ),
+        "completion_relief_score": capped_score(
+            len(completed_tasks), 3, config.completion_relief_weight
+        ),
+        "internal_task_activity_score": capped_score(
+            internal_events, 5, config.internal_activity_weight
+        ),
     }
     return raw, scores
 
 
 def workload_score(scores: dict[str, float]) -> float:
-    return round(max(0.0, min(100.0, scores["open_task_score"] + scores["due_date_pressure_score"] + scores["active_project_load_score"] - scores["completion_relief_score"])), 2)
+    return round(
+        max(
+            0.0,
+            min(
+                100.0,
+                scores["open_task_score"]
+                + scores["due_date_pressure_score"]
+                + scores["active_project_load_score"]
+                - scores["completion_relief_score"],
+            ),
+        ),
+        2,
+    )
 
 
 def classify_workload(score: float, config: WorkforceAnalysisConfiguration) -> str:

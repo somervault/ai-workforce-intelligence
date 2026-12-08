@@ -1,6 +1,5 @@
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime
 from typing import Iterable
 import uuid
 
@@ -50,7 +49,9 @@ class WorkforceActivityRepository:
 
         jira_ids: dict[uuid.UUID, set[str]] = defaultdict(set)
         github_ids: dict[uuid.UUID, set[str]] = defaultdict(set)
-        identities = self.db.scalars(select(EmployeeExternalIdentity).where(EmployeeExternalIdentity.status == "active"))
+        identities = self.db.scalars(
+            select(EmployeeExternalIdentity).where(EmployeeExternalIdentity.status == "active")
+        )
         for identity in identities:
             if identity.provider == "jira":
                 jira_ids[identity.employee_id].add(identity.external_id)

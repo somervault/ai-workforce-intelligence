@@ -1,11 +1,16 @@
 import uuid
 from datetime import date, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Date, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
+
+if TYPE_CHECKING:
+    from app.models.employee import Employee
+    from app.models.project import Project
 
 
 class Task(Base):
@@ -33,9 +38,7 @@ class Task(Base):
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     project: Mapped["Project"] = relationship(back_populates="tasks")
-    assigned_employee: Mapped["Employee | None"] = relationship(
-        back_populates="assigned_tasks"
-    )
+    assigned_employee: Mapped["Employee | None"] = relationship(back_populates="assigned_tasks")
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -21,9 +21,7 @@ class ProjectService:
     def get_projects(self) -> list[Project]:
         return self.repository.get_all()
 
-    def update_project(
-        self, project_id: uuid.UUID, project_data: ProjectUpdate
-    ) -> Project | None:
+    def update_project(self, project_id: uuid.UUID, project_data: ProjectUpdate) -> Project | None:
         project = self.repository.get_by_id(project_id)
         if project is None:
             return None

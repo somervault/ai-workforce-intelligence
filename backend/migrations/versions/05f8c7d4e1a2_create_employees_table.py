@@ -42,9 +42,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["department_id"], ["departments.id"]),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_employees_employee_code", "employees", ["employee_code"], unique=True
-    )
+    op.create_index("ix_employees_employee_code", "employees", ["employee_code"], unique=True)
     op.create_index("ix_employees_email", "employees", ["email"], unique=True)
 
 

@@ -27,7 +27,10 @@ class WorkforceAnalysisConfiguration(BaseModel):
             raise ValueError("underloaded threshold must be below overloaded threshold")
         if self.open_task_weight + self.due_date_weight + self.active_project_weight != 90:
             raise ValueError("workload pressure weights must total 90")
-        if self.internal_activity_weight + self.jira_activity_weight + self.github_activity_weight != 100:
+        if (
+            self.internal_activity_weight + self.jira_activity_weight + self.github_activity_weight
+            != 100
+        ):
             raise ValueError("activity weights must total 100")
         return self
 

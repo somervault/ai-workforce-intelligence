@@ -22,7 +22,7 @@ from app.models.department import Department
 from app.models.employee import Employee
 from app.models.employee_project import EmployeeProject
 from app.models.project import Project
-from app.models.task import Task
+from app.models.task import Task  # noqa: F401
 from app.schemas.task import TaskCreate, TaskUpdate
 
 
@@ -59,9 +59,7 @@ class TestTaskAPI(unittest.TestCase):
         )
         self.project = Project(name="Platform upgrade", status="planned")
         self.other_project = Project(name="Data migration", status="active")
-        self.db.add_all(
-            [self.employee, self.unassigned_employee, self.project, self.other_project]
-        )
+        self.db.add_all([self.employee, self.unassigned_employee, self.project, self.other_project])
         self.db.commit()
         self.db.add(
             EmployeeProject(
@@ -93,9 +91,7 @@ class TestTaskAPI(unittest.TestCase):
         )
 
     def test_task_creation_retrieval_update_and_deletion(self) -> None:
-        created = create_task(
-            self.task_data(employee_id=self.employee.id), self.db
-        )
+        created = create_task(self.task_data(employee_id=self.employee.id), self.db)
         assert created.title == "Build project dashboard"
         assert len(get_tasks(self.db)) == 1
         assert get_task(created.id, self.db).id == created.id
@@ -114,12 +110,8 @@ class TestTaskAPI(unittest.TestCase):
         assert error.exception.status_code == 404
 
     def test_task_filters(self) -> None:
-        assigned_task = create_task(
-            self.task_data(employee_id=self.employee.id), self.db
-        )
-        unassigned_task = create_task(
-            self.task_data(), self.db
-        )
+        assigned_task = create_task(self.task_data(employee_id=self.employee.id), self.db)
+        unassigned_task = create_task(self.task_data(), self.db)
 
         project_tasks = get_project_tasks(self.project.id, self.db)
         assert {task.id for task in project_tasks} == {assigned_task.id, unassigned_task.id}

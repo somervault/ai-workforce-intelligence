@@ -1,8 +1,8 @@
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker
 
+from app.database.base import Base  # noqa: F401
 from app.config.settings import settings
 
 DATABASE_URL = URL.create(
@@ -26,8 +26,6 @@ SessionLocal = sessionmaker(
     autoflush=False,
     bind=engine,
 )
-
-from app.database.base import Base
 
 
 def get_db():

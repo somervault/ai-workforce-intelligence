@@ -20,22 +20,28 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 def get_workforce_activity_service(db: DbSession) -> WorkforceActivityService:
     jira_service = None
-    if all(value.strip() for value in (
-        settings.jira_base_url,
-        settings.jira_email,
-        settings.jira_api_token,
-    )):
+    if all(
+        value.strip()
+        for value in (
+            settings.jira_base_url,
+            settings.jira_email,
+            settings.jira_api_token,
+        )
+    ):
         try:
             jira_service = JiraService()
         except Exception:
             logger.exception("Jira workforce integration could not be configured")
 
     github_service = None
-    if all(value.strip() for value in (
-        settings.github_api_base_url,
-        settings.github_token,
-        settings.github_org,
-    )):
+    if all(
+        value.strip()
+        for value in (
+            settings.github_api_base_url,
+            settings.github_token,
+            settings.github_org,
+        )
+    ):
         try:
             github_service = GitHubService()
         except Exception:
@@ -48,9 +54,7 @@ def get_workforce_activity_service(db: DbSession) -> WorkforceActivityService:
     )
 
 
-WorkforceService = Annotated[
-    WorkforceActivityService, Depends(get_workforce_activity_service)
-]
+WorkforceService = Annotated[WorkforceActivityService, Depends(get_workforce_activity_service)]
 
 
 @router.get("/analysis", response_model=WorkforceAnalysisResultDTO)

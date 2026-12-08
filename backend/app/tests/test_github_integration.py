@@ -99,9 +99,7 @@ class TestGitHubIntegration(unittest.TestCase):
 
         client = github_client(handler)
         try:
-            commits = GitHubService(client).get_commits(
-                "example-org", "platform", since, until
-            )
+            commits = GitHubService(client).get_commits("example-org", "platform", since, until)
         finally:
             client.close()
         assert commits[0].sha == "abc123"
@@ -120,9 +118,7 @@ class TestGitHubIntegration(unittest.TestCase):
         }
         client = github_client(lambda request: httpx.Response(200, json=[payload]))
         try:
-            pull_requests = GitHubService(client).get_pull_requests(
-                "example-org", "platform"
-            )
+            pull_requests = GitHubService(client).get_pull_requests("example-org", "platform")
         finally:
             client.close()
         assert pull_requests[0].number == 12
@@ -143,9 +139,7 @@ class TestGitHubIntegration(unittest.TestCase):
                         }
                     ],
                 )
-            return httpx.Response(
-                200, json=[{"id": 3, "login": "ada", "contributions": 42}]
-            )
+            return httpx.Response(200, json=[{"id": 3, "login": "ada", "contributions": 42}])
 
         client = github_client(handler)
         try:

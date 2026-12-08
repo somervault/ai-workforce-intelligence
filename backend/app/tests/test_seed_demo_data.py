@@ -41,8 +41,8 @@ class TestSeedDemoData(unittest.TestCase):
         assert self.db.scalar(select(func.count()).select_from(EmployeeProject)) == 8
         assert self.db.scalar(select(func.count()).select_from(Task)) == 12
 
-        analysis = WorkforceActivityService(
-            WorkforceActivityRepository(self.db)
-        ).analyze(datetime.now(UTC))
+        analysis = WorkforceActivityService(WorkforceActivityRepository(self.db)).analyze(
+            datetime.now(UTC)
+        )
         classifications = {employee.classification for employee in analysis.employees}
         assert classifications == {"overloaded", "balanced", "underloaded"}

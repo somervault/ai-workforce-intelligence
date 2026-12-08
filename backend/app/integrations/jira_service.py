@@ -39,8 +39,11 @@ class JiraService:
         return JiraAccountDTO(account_id=returned_id, active=active)
 
     def search_issues(
-        self, jql: str = "order by updated DESC", page_size: int = 50,
-        max_pages: int = 10, max_results: int = 500,
+        self,
+        jql: str = "order by updated DESC",
+        page_size: int = 50,
+        max_pages: int = 10,
+        max_results: int = 500,
     ) -> list[JiraIssueDTO]:
         return [
             self._issue_from_raw(issue)
@@ -51,8 +54,11 @@ class JiraService:
         return self._issue_from_raw(self.client.get_issue(issue_id_or_key))
 
     def get_issue_activity(
-        self, issue_id_or_key: str, page_size: int = 50,
-        max_pages: int = 10, max_results: int = 500,
+        self,
+        issue_id_or_key: str,
+        page_size: int = 50,
+        max_pages: int = 10,
+        max_results: int = 500,
     ) -> list[JiraIssueActivityDTO]:
         return [
             self._activity_from_raw(activity)

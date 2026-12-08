@@ -68,10 +68,14 @@ class GitHubService:
     ) -> list[GitHubPullRequestReviewDTO]:
         return [
             self._review_from_raw(review)
-            for review in self.client.get_pull_request_reviews(owner, repo, pull_number, **pagination)
+            for review in self.client.get_pull_request_reviews(
+                owner, repo, pull_number, **pagination
+            )
         ]
 
-    def get_contributors(self, owner: str, repo: str, **pagination: int) -> list[GitHubContributorDTO]:
+    def get_contributors(
+        self, owner: str, repo: str, **pagination: int
+    ) -> list[GitHubContributorDTO]:
         return [
             self._contributor_from_raw(contributor)
             for contributor in self.client.get_contributors(owner, repo, **pagination)
@@ -127,9 +131,7 @@ class GitHubService:
                 GitHubService._optional_string(committer, "login") if committer else None
             ),
             authored_at=(
-                GitHubService._optional_string(commit_author, "date")
-                if commit_author
-                else None
+                GitHubService._optional_string(commit_author, "date") if commit_author else None
             ),
             committed_at=(
                 GitHubService._optional_string(commit_committer, "date")

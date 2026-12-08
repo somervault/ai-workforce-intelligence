@@ -7,7 +7,7 @@ from app.models.employee_project import EmployeeProject
 from app.models.project import Project
 from app.models.task import Task
 from app.repositories.task_repository import TaskRepository
-from app.schemas.task import TaskCreate, TaskPriority, TaskStatus, TaskUpdate
+from app.schemas.task import TaskCreate, TaskUpdate
 
 TASK_STATUSES = {"todo", "in_progress", "completed", "cancelled"}
 TASK_PRIORITIES = {"low", "medium", "high", "critical"}
@@ -45,9 +45,7 @@ class TaskService:
         values = task_data.model_dump(exclude_unset=True)
         effective_values = {
             "project_id": values.get("project_id", task.project_id),
-            "assigned_employee_id": values.get(
-                "assigned_employee_id", task.assigned_employee_id
-            ),
+            "assigned_employee_id": values.get("assigned_employee_id", task.assigned_employee_id),
             "status": values.get("status", task.status),
             "priority": values.get("priority", task.priority),
         }

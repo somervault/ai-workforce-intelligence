@@ -45,9 +45,7 @@ def issue_payload(issue_id: str = "10001", issue_key: str = "ENG-1") -> dict:
 class TestJiraIntegration(unittest.TestCase):
     def test_authentication_header_and_project_retrieval(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
-            expected = base64.b64encode(
-                b"integration@example.com:test-api-token"
-            ).decode()
+            expected = base64.b64encode(b"integration@example.com:test-api-token").decode()
             assert request.headers["Authorization"] == f"Basic {expected}"
             assert request.url.path == "/rest/api/3/project/search"
             return httpx.Response(
@@ -171,9 +169,7 @@ class TestJiraIntegration(unittest.TestCase):
             return httpx.Response(
                 200,
                 json={
-                    "values": [
-                        {"id": "2", "author": None, "items": []}
-                    ],
+                    "values": [{"id": "2", "author": None, "items": []}],
                     "isLast": True,
                 },
             )

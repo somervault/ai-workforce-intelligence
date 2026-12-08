@@ -25,14 +25,16 @@ class TestWorkforceAPI(unittest.TestCase):
         Base.metadata.create_all(bind=test_engine)
         self.db: Session = TestSessionLocal()
         department = Department(name="Engineering")
-        self.db.add(Employee(
-            employee_code="API-001",
-            first_name="Taylor",
-            last_name="Morgan",
-            email="taylor.morgan@example.com",
-            designation="Engineer",
-            department=department,
-        ))
+        self.db.add(
+            Employee(
+                employee_code="API-001",
+                first_name="Taylor",
+                last_name="Morgan",
+                email="taylor.morgan@example.com",
+                designation="Engineer",
+                department=department,
+            )
+        )
         self.db.commit()
 
         def override_get_db():
@@ -59,9 +61,5 @@ class TestWorkforceAPI(unittest.TestCase):
         body = response.json()
         assert body["employees"][0]["classification"] == "underloaded"
         assert body["employees"][0]["recommendations"]
-        assert body["unattributed_external_activity"]["unavailable_sources"] == [
-            "jira", "github"
-        ]
-        assert "not measures of employee productivity or performance" in body[
-            "interpretation_note"
-        ]
+        assert body["unattributed_external_activity"]["unavailable_sources"] == ["jira", "github"]
+        assert "not measures of employee productivity or performance" in body["interpretation_note"]

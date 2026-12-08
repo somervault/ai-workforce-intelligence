@@ -8,12 +8,12 @@ from app.config.settings import settings
 from app.database.base import Base
 
 # Import models so Alembic can detect them
-from app.models.department import Department
-from app.models.employee import Employee
-from app.models.employee_external_identity import EmployeeExternalIdentity
-from app.models.employee_project import EmployeeProject
-from app.models.project import Project
-from app.models.task import Task
+from app.models.department import Department  # noqa: F401
+from app.models.employee import Employee  # noqa: F401
+from app.models.employee_external_identity import EmployeeExternalIdentity  # noqa: F401
+from app.models.employee_project import EmployeeProject  # noqa: F401
+from app.models.project import Project  # noqa: F401
+from app.models.task import Task  # noqa: F401
 
 config = context.config
 

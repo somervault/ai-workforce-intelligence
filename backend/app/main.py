@@ -19,8 +19,7 @@ app.include_router(project_router)
 app.include_router(task_router)
 app.include_router(workforce_router)
 
+
 @app.get("/")
 def root():
-    return {
-        "message": f"{settings.app_name} API is running 🚀"
-    }
+    return {"message": f"{settings.app_name} API is running 🚀"}

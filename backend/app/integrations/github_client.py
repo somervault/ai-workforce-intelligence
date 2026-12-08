@@ -64,9 +64,7 @@ class GitHubClient:
                 "GITHUB_API_BASE_URL, GITHUB_TOKEN, and GITHUB_ORG must be configured"
             )
         if timeout_seconds <= 0:
-            raise GitHubConfigurationError(
-                "GITHUB_REQUEST_TIMEOUT_SECONDS must be positive"
-            )
+            raise GitHubConfigurationError("GITHUB_REQUEST_TIMEOUT_SECONDS must be positive")
 
         self.org = org
         self._client = httpx.Client(
@@ -222,10 +220,7 @@ class GitHubClient:
 
         if response.status_code == 401:
             raise GitHubAuthenticationError("GitHub authentication failed")
-        if (
-            response.status_code == 403
-            and response.headers.get("X-RateLimit-Remaining") == "0"
-        ):
+        if response.status_code == 403 and response.headers.get("X-RateLimit-Remaining") == "0":
             raise GitHubRateLimitError("GitHub API rate limit exceeded")
         if response.is_error:
             raise GitHubHttpError(response.status_code)
@@ -250,9 +245,7 @@ class GitHubClient:
         except ValueError as error:
             raise GitHubMalformedResponseError("GitHub returned invalid JSON") from error
         if not isinstance(payload, list) or not all(isinstance(item, dict) for item in payload):
-            raise GitHubMalformedResponseError(
-                "GitHub response must be a JSON list of objects"
-            )
+            raise GitHubMalformedResponseError("GitHub response must be a JSON list of objects")
         return payload
 
     @staticmethod
@@ -263,14 +256,12 @@ class GitHubClient:
             match = re.match(r'\s*<([^>]+)>;\s*rel="([^"]+)"', link)
             if match and match.group(2) == "next":
                 return match.group(1)
-        if "rel=\"next\"" in link_header:
+        if 'rel="next"' in link_header:
             raise GitHubPaginationError("GitHub pagination Link header is malformed")
         return None
 
     @staticmethod
-    def _validate_pagination(
-        page_size: int, max_pages: int, max_results: int
-    ) -> None:
+    def _validate_pagination(page_size: int, max_pages: int, max_results: int) -> None:
         if not 1 <= page_size <= 100:
             raise GitHubPaginationError("page_size must be between 1 and 100")
         if max_pages < 1 or max_results < 1:

@@ -108,11 +108,13 @@ def seed_demo_data(db: Session, today: date | None = None) -> None:
             project = projects_by_name[project_name]
             assignment = db.get(EmployeeProject, (employee.id, project.id))
             if assignment is None:
-                db.add(EmployeeProject(
-                    employee_id=employee.id,
-                    project_id=project.id,
-                    role=role,
-                ))
+                db.add(
+                    EmployeeProject(
+                        employee_id=employee.id,
+                        project_id=project.id,
+                        role=role,
+                    )
+                )
             else:
                 assignment.role = role
 
@@ -127,7 +129,9 @@ def seed_demo_data(db: Session, today: date | None = None) -> None:
             task.status = status
             task.priority = priority
             task.description = "Internal demonstration task; no external activity is fabricated."
-            task.due_date = seed_date + timedelta(days=due_offset) if due_offset is not None else None
+            task.due_date = (
+                seed_date + timedelta(days=due_offset) if due_offset is not None else None
+            )
 
         db.commit()
     except Exception:

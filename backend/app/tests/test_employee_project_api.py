@@ -15,7 +15,7 @@ from app.api.employee_project import (
 from app.database.base import Base
 from app.models.department import Department
 from app.models.employee import Employee
-from app.models.employee_project import EmployeeProject
+from app.models.employee_project import EmployeeProject  # noqa: F401
 from app.models.project import Project
 from app.schemas.employee_project import EmployeeProjectCreate
 

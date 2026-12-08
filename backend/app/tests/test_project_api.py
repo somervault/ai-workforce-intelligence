@@ -16,7 +16,7 @@ from app.api.project import (
     update_project,
 )
 from app.database.base import Base
-from app.models.project import Project  # Register Project with Base metadata.
+from app.models.project import Project  # noqa: F401  # Register Project with Base metadata.
 from app.schemas.project import ProjectCreate, ProjectUpdate
 
 

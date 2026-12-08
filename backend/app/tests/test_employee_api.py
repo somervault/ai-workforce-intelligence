@@ -16,7 +16,7 @@ from app.api.employee import (
 )
 from app.database.base import Base
 from app.models.department import Department
-from app.models.employee import Employee  # Register Employee with Base metadata.
+from app.models.employee import Employee  # noqa: F401  # Register Employee with Base metadata.
 from app.schemas.employee import EmployeeCreate, EmployeeUpdate
 
 
