@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, test, and migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_NAME: AI Workforce Intelligence
+      APP_VERSION: 0.1.0
+      ENVIRONMENT: test
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ai_workforce_intelligence
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: ci-only-test-password
+      SECRET_KEY: ci-only-placeholder-not-used-for-authentication
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ai_workforce_intelligence
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_workforce_intelligence"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check app migrations
+
+      - name: Check formatting
+        run: ruff format --check app migrations
+
+      - name: Check Python syntax
+        run: python -m compileall -q app migrations
+
+      - name: Apply migrations to a clean PostgreSQL database
+        run: python -m alembic upgrade head
+
+      - name: Run tests
+        run: python -m pytest app/tests -q
