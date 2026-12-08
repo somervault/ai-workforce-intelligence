@@ -16,7 +16,8 @@ DATABASE_URL = URL.create(
 
 engine = create_engine(
     DATABASE_URL,
-    echo=settings.environment.lower() == "development",
+    # SQL echo includes bound values, which can contain employee data.
+    echo=False,
     pool_pre_ping=True,
 )
 
