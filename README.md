@@ -1,283 +1,194 @@
 # AI Workforce Intelligence
 
-A FastAPI backend MVP for understanding how assigned work is distributed across a team. It combines internal task and project data with optional Jira and GitHub activity, then returns explainable workload scores, classifications, and practical recommendations.
+An API-focused MVP for reviewing assigned work across a team. The service combines internal tasks and projects with optional Jira and GitHub activity, then returns explainable workload scores and rule-based recommendations.
 
-## Problem
+> **Project status:** this is an early backend MVP, not a production-ready workforce-management system. The API has no authentication or authorization. Do not expose it to the public internet or use real employee data in an untrusted environment.
 
-Teams often have task and project data spread across systems, making it hard to spot overloaded employees, upcoming deadline pressure, or available capacity. This API summarizes those signals in one response so a manager can review and discuss the current workload.
+## Problem and scope
 
-Scores are operational signals. Activity scores describe recorded task and external-system events; they are not measures of employee productivity or performance.
+Work and project data can be spread across several systems. This API brings a small set of those signals together so a manager can review task load, deadlines, and project assignments.
 
-## Features
+The project currently provides a FastAPI backend and PostgreSQL storage. It has no frontend. Workforce recommendations use deterministic rules; no machine-learning model or LLM is called. Activity scores describe recorded events and are not measures of employee productivity or performance.
 
-- Employee, project, and task CRUD APIs
-- Employee-project assignments and task assignment validation
-- Jira and GitHub identity mappings with optional live verification
-- Workload analysis for open tasks, priorities, overdue and upcoming deadlines, active projects, and recently completed tasks
-- Optional Jira issue and GitHub commit, pull request, and review activity
-- Underloaded, balanced, and overloaded classifications with explainable factors
-- Rule-based recommendations for workload imbalance, overdue work, and high project allocation
-- Repeat-safe demo data seed with five employees, four projects, and twelve tasks
-- PostgreSQL persistence and Alembic migrations
+## What works today
 
-Jira and GitHub are optional. Without credentials, analysis runs from internal data and reports the unavailable integrations. An identity mapping created without provider credentials remains inactive until it can be verified.
+- Create, list, retrieve, update, and delete employees, projects, and tasks.
+- Assign employees to projects and validate task assignments against those project assignments.
+- Store Jira and GitHub identity mappings and verify them when provider credentials are configured.
+- Analyze open work, priority, deadlines, active project assignments, and recently completed tasks.
+- Optionally read Jira issues and GitHub commit, pull-request, and review activity.
+- Return explainable workload classifications, factors, and deterministic recommendations.
+- Seed repeatable demonstration data for five sample employees, four projects, eight assignments, and twelve tasks.
+- Persist data in PostgreSQL and manage schema changes with Alembic.
 
-GitHub analysis is bounded to the five most recently updated organization repositories and at most WORKFORCE_EXTERNAL_MAX_RESULTS pull request review lookups per analysis request.
+Jira and GitHub are optional. Without credentials, workforce analysis uses internal data and reports the unavailable integrations. GitHub analysis is bounded to the five most recently updated organization repositories. External activity without an active employee mapping remains aggregate-only.
 
-## Technology
+## Architecture and technology
+
+The backend follows an API → service → repository → SQLAlchemy model → PostgreSQL layout. Optional external integrations are accessed through separate read-only client and service modules. See [the architecture guide](docs/ARCHITECTURE.md) and [the database design](docs/database-design.md).
 
 - Python 3.12
 - FastAPI and Pydantic
-- SQLAlchemy 2.x
-- PostgreSQL and psycopg2
-- Alembic
-- httpx for optional read-only Jira and GitHub integrations
-- pytest for the test suite
-
-## Architecture
-
-    FastAPI routes
-        -> services
-            -> repositories
-                -> SQLAlchemy models -> PostgreSQL
-        -> workforce analysis service
-            -> workload repository
-            -> existing rule-based scoring engine
-            -> optional Jira and GitHub services
+- SQLAlchemy 2.x and PostgreSQL
+- Alembic migrations
+- httpx for optional Jira and GitHub integrations
+- pytest and Ruff for development checks
 
 ## Project layout
 
     backend/
       app/
-        ai/             workforce repository, scoring, schemas, and analysis service
-        api/            FastAPI endpoints
+        ai/             workforce analysis and scoring
+        api/            FastAPI route modules
         config/         environment-backed settings
-        database/       PostgreSQL engine and session
-        integrations/   optional Jira and GitHub clients and services
-        models/         SQLAlchemy models
-        repositories/   CRUD data access
+        database/       SQLAlchemy engine and sessions
+        integrations/   Jira and GitHub clients and services
+        models/         database tables and relationships
+        repositories/   database access
         schemas/        request and response validation
-        services/       CRUD and identity-mapping business logic
-        tests/          API, integration, seed, and workforce tests
+        services/       application rules
+        tests/          API, integration, seed, and scoring tests
         seed_demo_data.py
-      migrations/       Alembic environment and versioned migrations
+      migrations/       Alembic configuration and revisions
       requirements.txt
       requirements-dev.txt
     docs/
-      architecture.md
+      ARCHITECTURE.md
+      ROADMAP.md
       database-design.md
+    .github/
+      ISSUE_TEMPLATE/
+      workflows/
     .env.example
+    Dockerfile
+    docker-compose.yml
     README.md
 
-## Setup
+## Requirements
 
-### Requirements
+For a local Python setup:
 
-- Python 3.12 or newer
+- Python 3.12
 - PostgreSQL 14 or newer
-- psql or a PostgreSQL GUI to create the database
+- psql or another way to create a database
 
-### Create the database and environment
+For the container setup:
 
-From PowerShell at the repository root:
+- Docker Engine or Docker Desktop
+- Docker Compose v2
+
+## Run locally with Python
+
+From the repository root, create a virtual environment, install development dependencies, and copy the environment template:
+
+    py -3.12 -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r backend/requirements-dev.txt
+    Copy-Item .env.example backend/.env
+
+Edit backend/.env and replace the database password placeholder with a unique local value. Create the PostgreSQL database if it does not exist:
 
     psql -U postgres -c "CREATE DATABASE ai_workforce_intelligence;"
+
+Then run the migration, load the optional demo data, and start the API:
+
     Set-Location backend
-    py -3.12 -m venv .venv
-    & ./.venv/Scripts/Activate.ps1
-    python -m pip install --upgrade pip
-    python -m pip install -r requirements-dev.txt
-    Copy-Item ../.env.example .env
-
-Edit backend/.env with your PostgreSQL username and password. Use a unique local SECRET_KEY. The checked-in .env.example contains placeholders only.
-
-### Apply migrations
-
-Run from the backend directory after PostgreSQL is running and .env is configured:
-
     python -m alembic upgrade head
-
-Migrations are not applied automatically when the application starts.
-
-### Load demonstration data
-
     python -m app.seed_demo_data
-
-The seed command can be run repeatedly. It refreshes the named demo records without creating duplicates. It creates two departments, five employees, four projects, eight project assignments, and twelve internal tasks. The task mix is designed to show overloaded, balanced, and underloaded classifications. It does not create Jira or GitHub events or identity mappings.
-
-### Run the API
-
     python -m uvicorn app.main:app --reload
 
-Open Swagger UI at http://127.0.0.1:8000/docs. The API root is http://127.0.0.1:8000/.
+The API is at http://127.0.0.1:8000. Interactive API documentation is at http://127.0.0.1:8000/docs.
+
+For Bash, activate the environment with source .venv/bin/activate and copy the template with cp .env.example backend/.env. Run the same Python commands from the backend directory.
+
+Migrations are not applied automatically when the API starts. Apply them explicitly after creating a database.
+
+## Run with Docker Compose
+
+Compose uses a repository-root .env file. From the repository root:
+
+    Copy-Item .env.example .env
+
+Replace the database password placeholder in .env, then build the API image and start PostgreSQL:
+
+    docker compose build api
+    docker compose up -d db
+
+Apply the schema, start the API, and optionally load demo data:
+
+    docker compose run --rm api python -m alembic upgrade head
+    docker compose up -d api
+    docker compose run --rm api python -m app.seed_demo_data
+
+The API is published on 127.0.0.1 using API_PORT, which defaults to 8000. The PostgreSQL port is not published to the host. The database data is kept in a named volume when containers are stopped with docker compose down. The command docker compose down -v deletes that local database volume.
 
 ## Environment configuration
 
-Copy .env.example to backend/.env. Settings are loaded from the current working directory.
+Pydantic Settings reads environment variables and a .env file in the current working directory. For a local Python run, put the file in backend/.env and start the application from backend. Docker Compose reads the repository-root .env and passes its values to the container.
 
-| Variable | Required | Purpose |
+| Variables | Required | Purpose |
 | --- | --- | --- |
-| APP_NAME, APP_VERSION, ENVIRONMENT | Yes | API metadata and environment |
+| APP_NAME, APP_VERSION, ENVIRONMENT | Yes | API metadata and environment label |
 | DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD | Yes | PostgreSQL connection |
-| SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES | Yes | Reserved starter settings; authentication is not implemented |
+| SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES | Yes | Reserved starter settings; authentication is not implemented or enabled |
 | JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN | No | Enable Jira analysis and account verification when all are set |
 | GITHUB_API_BASE_URL, GITHUB_TOKEN, GITHUB_ORG | No | Enable GitHub analysis and user verification when all are set |
-| JIRA_REQUEST_TIMEOUT_SECONDS, GITHUB_REQUEST_TIMEOUT_SECONDS | No | External request timeout |
-| WORKFORCE_* | No | Analysis window, score weights, thresholds, and result limits |
-| OPENAI_API_KEY, GEMINI_API_KEY | No | Retained starter settings; not used by this MVP |
+| JIRA_REQUEST_TIMEOUT_SECONDS, GITHUB_REQUEST_TIMEOUT_SECONDS | No | External request timeouts |
+| WORKFORCE_* | No | Analysis window, scoring weights, thresholds, and result limits |
+| OPENAI_API_KEY, GEMINI_API_KEY | No | Unused starter settings; this MVP does not call an LLM |
+| API_PORT | No | Docker Compose host port; defaults to 8000 |
+
+The example file contains placeholders, not working credentials. Keep real .env files out of commits.
 
 ## API endpoints
 
-Employee CRUD:
-- POST /employees
-- GET /employees and GET /employees/{employee_id}
-- PUT /employees/{employee_id}
-- DELETE /employees/{employee_id}
+The API uses UUID path parameters. FastAPI returns interactive OpenAPI documentation at /docs.
 
-Project CRUD:
-- POST /projects
-- GET /projects and GET /projects/{project_id}
-- PUT /projects/{project_id}
-- DELETE /projects/{project_id}
+| Area | Routes |
+| --- | --- |
+| Status | GET / |
+| Employees | POST and GET /employees; GET, PUT, and DELETE /employees/{employee_id} |
+| Projects | POST and GET /projects; GET, PUT, and DELETE /projects/{project_id} |
+| Tasks | POST and GET /tasks; GET, PUT, and DELETE /tasks/{task_id}; GET /projects/{project_id}/tasks; GET /employees/{employee_id}/tasks |
+| Project assignments | POST and DELETE /projects/{project_id}/employees/{employee_id}; GET /projects/{project_id}/employees; GET /employees/{employee_id}/projects |
+| External identities | POST and GET /employees/{employee_id}/external-identities; GET /external-identities/{mapping_id}; POST /external-identities/{mapping_id}/verify; DELETE /external-identities/{mapping_id} deactivates the mapping |
+| Workforce analysis | GET /workforce/analysis |
 
-Task CRUD:
-- POST /tasks
-- GET /tasks and GET /tasks/{task_id}
-- PUT /tasks/{task_id}
-- DELETE /tasks/{task_id}
-- GET /projects/{project_id}/tasks
-- GET /employees/{employee_id}/tasks
+There is no department CRUD route. Employee creation requires an existing department ID; the demo seed creates departments. A task can only be assigned to an employee assigned to the same project.
 
-Employee-project assignments:
-- POST or DELETE /projects/{project_id}/employees/{employee_id}
-- GET /projects/{project_id}/employees
-- GET /employees/{employee_id}/projects
+## Screenshots
 
-External identity mappings:
-- POST or GET /employees/{employee_id}/external-identities
-- GET /external-identities/{mapping_id}
-- POST /external-identities/{mapping_id}/verify
-- DELETE /external-identities/{mapping_id} deactivates the mapping
+The repository does not yet include a screenshot from a running application. This marked placeholder identifies where a maintainer can replace it with a capture of the interactive API docs.
 
-Workforce analysis:
-- GET /workforce/analysis
+![Placeholder for a screenshot of the running API documentation](docs/images/api-docs-placeholder.svg)
 
-Employee creation requires an existing department ID; the demo seed creates departments. Task assignment requires the employee to be assigned to the task's project. Creating an external identity with credentials verifies it immediately; without credentials it is saved as inactive and can be verified later.
+## Tests and code checks
 
-## Example workforce analysis
-
-The endpoint returns one item per employee plus aggregate external activity. Scores below are illustrative:
-
-    {
-      "generated_at": "2026-12-04T10:00:00Z",
-      "analysis_start_date": "2026-11-04",
-      "configuration": {
-        "window_days": 30,
-        "due_soon_days": 7,
-        "open_task_weight": 45,
-        "due_date_weight": 25,
-        "active_project_weight": 20,
-        "completion_relief_weight": 10,
-        "internal_activity_weight": 35,
-        "jira_activity_weight": 30,
-        "github_activity_weight": 35,
-        "underloaded_threshold": 35,
-        "overloaded_threshold": 70,
-        "external_max_results": 25
-      },
-      "employees": [
-        {
-          "employee": {
-            "id": "e4e58fb6-b193-4ab6-9f6c-b6f732a3d991",
-            "employee_code": "DEMO-001",
-            "first_name": "Priya",
-            "last_name": "Sharma",
-            "designation": "Senior Engineer"
-          },
-          "workload_score": 90,
-          "activity_score": 35,
-          "classification": "overloaded",
-          "component_scores": {
-            "open_task_score": 45,
-            "due_date_pressure_score": 25,
-            "active_project_load_score": 20,
-            "completion_relief_score": 0,
-            "internal_task_activity_score": 35,
-            "jira_activity_score": 0,
-            "github_activity_score": 0
-          },
-          "raw_counts": {
-            "assigned_open_tasks": 5,
-            "priority_weight_total": 16,
-            "overdue_tasks": 2,
-            "due_soon_tasks": 2,
-            "active_project_assignments": 3,
-            "completed_tasks_in_window": 0,
-            "internal_task_events_in_window": 10,
-            "jira_activity_events": 0,
-            "github_activity_events": 0
-          },
-          "factors": [
-            "Workload score is 90 from priority-weighted task, due-date, project, and completion inputs.",
-            "2 overdue open task(s) increase due-date pressure.",
-            "2 open task(s) are due soon."
-          ],
-          "recommendations": [
-            "Consider redistributing open tasks across the team.",
-            "Review deadlines for the employee's overdue tasks.",
-            "Review the employee's active project assignments."
-          ],
-          "scoring_version": "workforce-v1"
-        }
-      ],
-      "unattributed_external_activity": {
-        "jira_issue_count": 0,
-        "jira_activity_score": 0,
-        "github_commit_count": 0,
-        "github_pull_request_count": 0,
-        "github_review_count": 0,
-        "github_activity_score": 0,
-        "unavailable_sources": ["jira", "github"],
-        "factors": [
-          "Unmapped external activity remains aggregate-only and is not attributed to employees.",
-          "JIRA activity is unavailable and was not included.",
-          "GITHUB activity is unavailable and was not included."
-        ]
-      },
-      "interpretation_note": "Activity scores represent recorded task and external-system activity. They are not measures of employee productivity or performance.",
-      "scoring_version": "workforce-v1"
-    }
-
-## Tests
-
-From the backend directory:
+From the backend directory, install development dependencies and run:
 
     python -m pytest app/tests -q
+    python -m ruff check app migrations
+    python -m ruff format --check app migrations
 
-The tests use in-memory SQLite for CRUD and workforce analysis; a running PostgreSQL instance is not required for the suite.
+The tests use in-memory SQLite for CRUD and workforce analysis and mock Jira and GitHub calls. They do not connect to PostgreSQL or require provider credentials. Application settings are loaded during import, so copy .env.example to backend/.env before testing locally if the required settings are not already in your environment. GitHub Actions also applies Alembic migrations to a clean PostgreSQL 16 service before running the suite.
 
-## Future scope
+## Current limitations
 
-- Add authentication and role-based access
-- Support selecting or filtering external projects and repositories
-- Add richer team-level summaries and configurable recommendation rules
-- Add deployment and operational monitoring
+- No authentication or authorization is implemented. Employee and workforce data endpoints are currently unauthenticated.
+- There is no frontend, deployment configuration, monitoring, or production operations guide.
+- Workforce scores and recommendations are rule-based and should be used as discussion prompts, not employee evaluations.
+- The list endpoints do not currently provide pagination.
+- External analysis has bounded repository/result retrieval but no API for selecting a specific Jira project or GitHub repository.
 
-This MVP intentionally does not train a machine-learning model or call an LLM. Recommendations are deterministic rules, and the scores should be used as discussion prompts rather than performance judgments.
+See [the roadmap](docs/ROADMAP.md) for concrete work items based on the current code.
 
-## MVP implementation status
+## Contributing
 
-The backend MVP work completed in this repository includes:
+Bug reports, focused feature proposals, and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests, coding conventions, and pull-request guidance. Issue forms are available for [bugs](.github/ISSUE_TEMPLATE/bug_report.yml) and [feature requests](.github/ISSUE_TEMPLATE/feature_request.yml).
 
-- Correct workforce-analysis dependency wiring through the existing repository layer.
-- Optional Jira and GitHub analysis with logged integration failures and unavailable-source reporting.
-- Offline-safe identity mapping: mappings remain inactive until verified when provider credentials are absent.
-- Rule-based overload, overdue-work, underload, and high-project-allocation recommendations. Activity scores are explicitly not productivity or performance measures.
-- Bounded, time-windowed GitHub activity retrieval and PostgreSQL URL handling for special characters.
-- Repeat-safe internal demo data for five employees, four projects, eight assignments, and twelve tasks. No synthetic Jira or GitHub activity is seeded.
-- Added workforce API and seed tests, plus development test dependencies and a complete environment template.
+## Security
 
-No database schema changes were needed. Static Python compilation, Git whitespace checks, the README example JSON, and the environment-template completeness check passed. The pytest suite was not run: the available environment had Python 3.15, and dependency installation was blocked while building native packages. PostgreSQL connectivity and Alembic migrations also remain unverified because PostgreSQL tools and a configured database were unavailable.
+Do not expose this API to untrusted networks or use it with real employee data until authentication, authorization, and deployment controls have been implemented. See [SECURITY.md](SECURITY.md) for reporting guidance and the current security scope.
 
 ## License
 

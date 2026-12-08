@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title description">
+  <title id="title">Screenshot placeholder for API documentation</title>
+  <desc id="description">A labeled placeholder to replace with a screenshot of the running FastAPI documentation page.</desc>
+  <rect width="960" height="540" fill="#f2f5f9"/>
+  <rect x="28" y="28" width="904" height="484" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="28" y="28" width="904" height="58" rx="14" fill="#173b63"/>
+  <path d="M28 72h904v14H28z" fill="#173b63"/>
+  <circle cx="58" cy="57" r="8" fill="#f87171"/>
+  <circle cx="84" cy="57" r="8" fill="#fbbf24"/>
+  <circle cx="110" cy="57" r="8" fill="#34d399"/>
+  <text x="480" y="188" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#173b63">API documentation screenshot</text>
+  <text x="480" y="232" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#475569">Placeholder — capture the local /docs page after startup</text>
+  <rect x="112" y="286" width="736" height="2" fill="#e2e8f0"/>
+  <rect x="112" y="318" width="180" height="18" rx="9" fill="#dbeafe"/>
+  <rect x="112" y="356" width="520" height="12" rx="6" fill="#e2e8f0"/>
+  <rect x="112" y="383" width="650" height="12" rx="6" fill="#e2e8f0"/>
+  <rect x="112" y="410" width="430" height="12" rx="6" fill="#e2e8f0"/>
+</svg>

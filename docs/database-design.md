@@ -1,172 +1,34 @@
 # Database Design
 
-## Overview
+This document describes the schema implemented in the SQLAlchemy models and Alembic revisions. It does not describe proposed future tables or guarantees that are not present in the code.
 
-The AI Workforce Intelligence Platform is built using a normalized relational database design to support enterprise-scale workforce management, AI-driven analytics, and seamless third-party integrations.
+## Tables
 
-The database is designed with the following goals:
+| Table | Purpose and key fields |
+| --- | --- |
+| departments | Department name (unique), optional description, created_at, updated_at |
+| employees | Unique employee_code and email, name, designation, required department_id, timestamps |
+| projects | Name, description, status, optional start and end dates, timestamps |
+| employee_projects | Employee/project composite primary key, role, assigned_at |
+| tasks | Required project_id, title, description, status, priority, optional assigned employee and due date, timestamps |
+| employee_external_identities | Employee, provider, external identifier and login, status, verification time, timestamps |
 
-- Normalized schema (3NF)
-- UUID-based primary keys
-- Scalability
-- High performance
-- Easy ServiceNow synchronization
-- AI-ready architecture
-- Auditability
-- Extensible integration model
+## Relationships and constraints
 
----
+- A department can have many employees; each employee has one required department.
+- Employees and projects have a many-to-many relationship through employee_projects.
+- A project can have many tasks. A task may be unassigned or assigned to one employee.
+- Task assignment rules in the service layer require the employee to be assigned to the task's project.
+- An employee may retain multiple historical external identity mappings. Database checks limit provider to jira or github and status to active, inactive, or deleted.
+- Partial unique indexes permit only one active mapping for a provider/external ID pair and one active mapping per employee/provider pair.
+- Employee code and email are unique. Department names are unique.
 
-# Database Design Principles
+The current schema does not include created_by or updated_by audit users, general soft-delete fields, tenant IDs, skills, certifications, cached AI results, or calendar and messaging integrations.
 
-## 1. UUID Primary Keys
+## Migrations and deletion behavior
 
-All tables use UUID as their primary key instead of auto-increment integers.
+Schema changes belong in backend/migrations/versions and are applied with Alembic. The API does not apply migrations automatically at startup.
 
-Benefits:
+Foreign keys do not currently define a general cascade policy. Deleting rows that are still referenced can fail at the database layer; consistent API conflict responses are listed in the roadmap. Do not assume that a failed delete removes dependent data.
 
-- Globally unique
-- Easier synchronization across systems
-- More secure APIs
-- Better suited for distributed architectures
-
----
-
-## 2. Audit Fields
-
-Every business table should contain:
-
-- created_at
-- updated_at
-- created_by
-- updated_by
-
-These fields allow complete auditing of records.
-
----
-
-## 3. Soft Deletes
-
-Instead of permanently deleting records, business entities should support soft deletion.
-
-Fields:
-
-- is_deleted
-- deleted_at
-
-This preserves historical data and prevents accidental data loss.
-
----
-
-## 4. Normalization
-
-The database follows Third Normal Form (3NF).
-
-Goals:
-
-- Eliminate duplicate data
-- Improve consistency
-- Reduce storage
-- Simplify maintenance
-
----
-
-## 5. AI Separation
-
-AI-generated insights are stored separately from business data.
-
-Employee records should never directly contain:
-
-- Burnout Score
-- Promotion Score
-- AI Summary
-
-Instead, these belong to dedicated AI tables.
-
----
-
-# Database Domains
-
-The system is divided into the following domains.
-
-## Organization
-
-Responsible for organizational hierarchy.
-
-Entities:
-
-- Department
-
----
-
-## Employee Management
-
-Responsible for employee information.
-
-Entities:
-
-- Employee
-
----
-
-## Skills & Certifications
-
-Responsible for employee capabilities.
-
-Entities:
-
-- Skill
-- EmployeeSkill
-- Certification
-- EmployeeCertification
-
----
-
-## Project Management
-
-Responsible for projects and assignments.
-
-Entities:
-
-- Project
-- ProjectMember
-- Task
-
----
-
-## AI Intelligence
-
-Responsible for AI-generated insights.
-
-Entities:
-
-- AIAnalysis
-- Recommendation
-- TeamRecommendation
-- TeamRecommendationMember
-
----
-
-## Integrations
-
-Responsible for external platform synchronization.
-
-Entities:
-
-- GitHubProfile
-- JiraProfile
-- CalendarSummary
-- SlackProfile
-
----
-
-## Future Expansion
-
-The schema is intentionally designed for future integrations including:
-
-- Microsoft Graph
-- Azure AD
-- SAP SuccessFactors
-- Workday
-- Microsoft Teams
-- Confluence
+Most API and workforce tests use in-memory SQLite for speed. GitHub Actions separately applies the migration chain to a clean PostgreSQL 16 database.
