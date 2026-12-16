@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.department import Department
     from app.models.employee_external_identity import EmployeeExternalIdentity
     from app.models.employee_project import EmployeeProject
+    from app.models.employee_skill import EmployeeSkill
     from app.models.task import Task
 
 
@@ -68,6 +69,7 @@ class Employee(Base):
     external_identities: Mapped[list["EmployeeExternalIdentity"]] = relationship(
         back_populates="employee",
     )
+    employee_skills: Mapped[list["EmployeeSkill"]] = relationship(back_populates="employee")
 
     created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True),

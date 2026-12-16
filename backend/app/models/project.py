@@ -10,6 +10,7 @@ from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.models.employee_project import EmployeeProject
+    from app.models.project_requirement import ProjectRequirement
     from app.models.task import Task
 
 
@@ -31,6 +32,7 @@ class Project(Base):
         back_populates="project",
     )
     tasks: Mapped[list["Task"]] = relationship(back_populates="project")
+    skill_requirements: Mapped[list["ProjectRequirement"]] = relationship(back_populates="project")
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
