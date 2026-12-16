@@ -254,12 +254,16 @@ class WorkforceActivityService:
         return external, attributed_jira, attributed_github
 
     @staticmethod
-    def _is_recent(value: str | None, window_start: datetime) -> bool:
+    def _is_recent(value: str | datetime | None, window_start: datetime) -> bool:
         if value is None:
             return False
         try:
-            event_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        except ValueError:
+            event_at = (
+                value
+                if isinstance(value, datetime)
+                else datetime.fromisoformat(value.replace("Z", "+00:00"))
+            )
+        except (TypeError, ValueError):
             logger.warning("Ignoring external activity with an invalid timestamp")
             return False
         if event_at.tzinfo is None:

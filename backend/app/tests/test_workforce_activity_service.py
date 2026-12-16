@@ -71,8 +71,8 @@ class FakeGitHubService:
                 title="PR",
                 state="open",
                 draft=False,
-                created_at=NOW.isoformat(),
-                updated_at=NOW.isoformat(),
+                created_at=NOW,
+                updated_at=NOW,
             )
         ]
 
@@ -82,7 +82,7 @@ class FakeGitHubService:
             GitHubPullRequestReviewDTO(
                 id=1,
                 state="APPROVED",
-                submitted_at=NOW.isoformat(),
+                submitted_at=NOW,
             )
         ]
 
@@ -142,6 +142,16 @@ class TestWorkforceActivityService(unittest.TestCase):
         return WorkforceActivityService(
             WorkforceActivityRepository(self.db), jira_service=jira, github_service=github
         ).analyze(NOW)
+
+    def test_is_recent_accepts_datetime_and_iso_timestamp(self) -> None:
+        window_start = NOW - timedelta(days=30)
+
+        assert WorkforceActivityService._is_recent(window_start, window_start)
+        assert WorkforceActivityService._is_recent(window_start.isoformat(), window_start)
+        assert not WorkforceActivityService._is_recent(
+            window_start - timedelta(seconds=1), window_start
+        )
+        assert not WorkforceActivityService._is_recent(None, window_start)
 
     def test_empty_workload_and_explainability(self) -> None:
         result = self.analyze()
